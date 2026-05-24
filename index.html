@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weaving patternizer.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #fbfbfa; 
+            color: #0f172a; 
+            margin: 0; 
+            padding: 40px 20px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* DYNAMIC LOADING INTRO SPLASH OVERLAY */
+        #splashScreen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 1;
+            transition: opacity 0.8s ease-in-out;
+        }
+        #splashScreen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #splashScreen h2 {
+            font-size: 48px;
+            font-weight: 700;
+            letter-spacing: -2px;
+            color: #0f172a;
+            margin: 0;
+        }
+        
+        /* INTEGRATED CONSOLE HEADER CAPTION */
+        .controls h1 { 
+            font-size: 38px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            color: #0f172a; 
+            margin: 0 0 20px 0;
+            text-align: left;
+            line-height: 1.1;
+        }
+        
+        .container { 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 35px; 
+            max-width: 1400px; 
+            width: 100%; 
+            justify-content: center; 
+            align-items: flex-start;
+        }
+        
+        .controls { 
+            flex: 1; 
+            min-width: 380px; 
+            max-width: 460px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 16px; 
+        }
+        
+        .visualizer { 
+            background: #ffffff; 
+            padding: 30px; 
+            border-radius: 16px; 
+            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.06); 
+            flex: 2; 
+            min-width: 400px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            position: sticky; 
+            top: 30px;
+            border: 1px solid #e4e4e7;
+        }
+        
+        /* ACCORDION REFINEMENT */
+        .accordion-panel { 
+            background: #ffffff; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.02); 
+            overflow: hidden; 
+            border: 1px solid #e4e4e7; 
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .accordion-panel.active {
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.04);
+        }
+        .accordion-header { 
+            background: #ffffff; 
+            color: #0f172a; 
+            padding: 18px 20px; 
+            font-size: 15px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            user-select: none; 
+            transition: background 0.2s, color 0.2s;
+        }
+        
+        .accordion-header:hover, .accordion-panel.active .accordion-header { 
+            background: #0f172a; 
+            color: #ffffff;
+        }
+        .accordion-header::after { 
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-right: 2px solid #64748b;
+            border-bottom: 2px solid #64748b;
+            transform: rotate(45deg);
+            margin-right: 4px;
+            transition: transform 0.2s, border-color 0.2s; 
+        }
+        .accordion-header:hover::after, .accordion-panel.active .accordion-header::after {
+            border-color: #ffffff;
+        }
+        .accordion-panel.active .accordion-header { border-bottom: 1px solid #f1f1f0; }
+        .accordion-panel.active .accordion-header::after { transform: rotate(-135deg) translateY(-2px) translateX(-2px); }
+        .accordion-panel.active .accordion-header:hover::after { transform: rotate(-135deg) translateY(-2px) translateX(-2px); }
+        
+        .accordion-content { display: none; padding: 24px 20px; background: #f6f6f5; }
+        .accordion-panel.active .accordion-content { display: block; }
+        
+        /* DASHBOARD GRID PACKS */
+        .generation-dashboard {
+            display: flex;
+            gap: 20px;
+            padding: 10px 0;
+            background: transparent;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .generation-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .control-group { margin-bottom: 20px; }
+        .control-group:last-child { margin-bottom: 0; }
+        
+        label { display: block; font-weight: 600; margin-bottom: 8px; color: #334155; font-size: 13px; letter-spacing: -0.1px;}
+        
+        select, input[type="text"].hex-input, input[type="number"] { 
+            width: 100%; 
+            padding: 10px 14px; 
+            border: 1px solid #cbd5e1; 
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            font-family: inherit;
+            font-size: 14px;
+            color: #0f172a;
+            background-color: #ffffff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        select:focus, input:focus {
+            outline: none;
+            border-color: #64748b;
+            box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.08);
+        }
+        
+        /* FILE INPUT WRAPPERS */
+        .file-wrapper { 
+            position: relative; 
+            width: 100%; 
+            overflow: hidden; 
+            margin-bottom: 12px; 
+            display: flex; 
+            align-items: center;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 4px;
+            box-sizing: border-box;
+        }
+        .file-wrapper button { 
+            width: auto;
+            margin: 0; 
+            background-color: #0f172a; 
+            color: #ffffff; 
+            border-radius: 6px; 
+            pointer-events: none; 
+            padding: 8px 16px;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        .file-wrapper:hover button { background-color: #1e293b; }
+        .file-wrapper input[type="file"] { position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;}
+        .file-name-display {
+            padding-left: 12px;
+            font-size: 13px;
+            color: #64748b;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            user-select: none;
+        }
+        
+        /* 3-SLIDER INVENTORY LAYOUT */
+        .color-row { display: flex; flex-direction: column; gap: 14px; background: #ffffff; padding: 18px; border-radius: 10px; margin-bottom: 14px; border: 1px solid #e2e8f0; }
+        .color-row:last-child { margin-bottom: 0; }
+        .color-header { display: flex; justify-content: space-between; align-items: center; width: 100%;}
+        .color-core { display: flex; align-items: center; gap: 10px; }
+        
+        input[type="color"] { 
+            -webkit-appearance: none;
+            border: none; 
+            width: 34px; 
+            height: 34px; 
+            cursor: pointer; 
+            padding: 0;
+            border-radius: 50%;
+            background: none;
+            box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+            overflow: hidden;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+        
+        input[type="text"].hex-input { width: 85px; font-family: monospace; font-size: 13px; text-align: center; padding: 6px; text-transform: uppercase; color: #475569;}
+        
+        .base-label { display: flex; flex-direction: column; align-items: center; font-size: 9px; font-weight: 700; color: #94a3b8; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;}
+        .base-label input { margin-top: 3px; cursor: pointer;}
+        
+        .slider-group { display: flex; align-items: center; gap: 12px; width: 100%; background: #f9f9f9; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0; box-sizing: border-box;}
+        .slider-label { font-size: 11px; font-weight: 700; color: #64748b; width: 75px; text-transform: uppercase; letter-spacing: 0.3px;}
+        
+        input[type="range"].slider-input { 
+            flex-grow: 1; 
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+            margin: 0;
+        }
+        input[type="range"].slider-input:focus { outline: none; }
+        input[type="range"].slider-input::-webkit-slider-runnable-track { background: #e2e8f0; height: 4px; border-radius: 2px; }
+        input[type="range"].slider-input::-webkit-slider-thumb { 
+            -webkit-appearance: none; 
+            appearance: none;
+            margin-top: -6px;
+            background-color: #0f172a; 
+            height: 16px; 
+            width: 16px; 
+            border-radius: 50%; 
+            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.15);
+            transition: transform 0.1s, background-color 0.1s;
+        }
+        input[type="range"].slider-input::-webkit-slider-thumb:active { transform: scale(1.25); background-color: #475569; }
+        
+        .slider-value { width: 32px; text-align: center; font-size: 13px; font-weight: 600; color: #0f172a; background: #ffffff; padding: 4px 6px; border-radius: 6px; border: 1px solid #e2e8f0;}
+        .axis-auto { flex-grow: 1; text-align: center; font-size: 12px; font-weight: 600; color: #0284c7; background: #f0f9ff; padding: 6px; border-radius: 6px; border: 1px dashed #bae6fd;}
+
+        /* BUTTON DESIGN SYSTEM */
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            background-color: #0f172a; 
+            color: #ffffff; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 14px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+            font-family: inherit;
+        }
+        button:hover { background-color: #1e293b; }
+        button.secondary { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; }
+        button.secondary:hover { background-color: #cbd5e1; color: #0f172a; }
+        
+        button.danger { background-color: transparent; color: #ef4444; width: auto; padding: 4px 8px; font-size: 12px; font-weight: 500; border: 1px solid transparent; border-radius: 6px;}
+        button.danger:hover { background-color: #fef2f2; border-color: #fca5a5; }
+        
+        /* SHADOW HOVER EFFECTS ON BLACK BUTTON BASES */
+        .history-controls { display: flex; justify-content: space-between; width: 100%; gap: 10px; margin-bottom: 5px;}
+        .history-controls button { margin-top: 0; padding: 12px; font-size: 16px; border-radius: 8px; font-weight: 700; transition: all 0.2s ease; border: none;}
+        #btnUndo, #btnRedo { background-color: #0f172a; color: #ffffff; }
+        #btnUndo:hover, #btnRedo:hover { background-color: #0f172a; color: #ffffff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2); }
+        #btnReset { background-color: #ef4444; color: #ffffff; font-size: 14px; font-weight: 600; }
+        #btnReset:hover { background-color: #dc2626; }
+        .history-controls button:disabled { background-color: #f1f5f9; color: #94a3b8; cursor: not-allowed; transform: none; box-shadow: none; }
+        
+        /* FLUID ACCENT ACTIVE SWITCH LOGIC CONTROLS */
+        .draft-toggle-btn {
+            width: auto;
+            padding: 10px 18px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background-color: #0f172a;
+            color: #ffffff;
+            border-radius: 8px;
+            border: none;
+            transition: all 0.2s ease;
+        }
+        .draft-toggle-btn:hover {
+            background-color: #22c55e;
+            color: #ffffff;
+        }
+        .draft-toggle-btn.active {
+            background-color: #22c55e;
+            color: #ffffff;
+        }
+        .draft-toggle-btn.active:hover {
+            background-color: #0f172a;
+            color: #ffffff;
+        }
+
+        .btn-energetic-green { background-color: #22c55e; color: #ffffff; }
+        .btn-energetic-green:hover { background-color: #16a34a; }
+        
+        .btn-studio-green { background-color: #15803d; color: #ffffff; }
+        .btn-studio-green:hover { background-color: #166534; }
+        
+        .save-controls { display: flex; gap: 12px; width: 100%; margin-bottom: 5px; }
+        .save-controls button { font-size: 14px; padding: 12px 18px; border-radius: 8px;}
+        
+        /* TECHNICAL OBSIDIAN DESIGN RULERS */
+        .canvas-container { display: flex; flex-direction: column; align-items: center; margin-top: 25px; max-width: 100%;}
+        .ruler-top { width: 100%; text-align: center; font-weight: 800; color: #0f172a; font-size: 14px; margin-bottom: 8px; font-family: monospace; text-transform: uppercase; letter-spacing: 0.5px;}
+        .canvas-body { display: flex; align-items: center; max-width: 100%;}
+        .ruler-side { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-weight: 800; color: #0f172a; font-size: 12px; margin-right: 12px; font-family: monospace; text-transform: uppercase; letter-spacing: 0.5px;}
+        
+        canvas { 
+            border: 1px solid #cbd5e1; 
+            background: #ffffff; 
+            max-width: 100%; 
+            height: auto; 
+            cursor: crosshair; 
+        }
+        
+        .alert-box { display: none; background-color: #ef4444; color: white; padding: 12px; border-radius: 8px; margin-top: 15px; font-weight: 600; font-size: 13px; text-align: center; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15);}
+
+        /* PREMIUM APP MODALS CORE STYLING Framework */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); justify-content: center; align-items: center; z-index: 1000;}
+        
+        #customAlertModal, #customConfirmModal { z-index: 1300; }
+        #recipeModal, #galleryModal { z-index: 1000; }
+        
+        .modal-content { background: white; padding: 35px; border-radius: 16px; max-width: 900px; width: 95%; max-height: 90vh; overflow-y: auto; border: 1px solid #e4e4e7; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column;}
+        .close-modal { background: #ef4444; color: white; padding: 8px 18px; border: none; border-radius: 6px; cursor: pointer; float: right; font-weight: 600; font-size: 13px; width: auto; align-self: flex-end;}
+        .close-modal:hover { background: #dc2626; }
+        
+        .gallery-content { background: #fbfbfa; padding: 35px; border-radius: 16px; width: 95%; max-width: 1200px; max-height: 90vh; overflow-y: auto;}
+        .gallery-header-row { width: 100%; display: inline-block; margin-bottom: 25px; border-bottom: 1px solid #e4e4e7; padding-bottom: 15px;}
+        
+        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 24px; width: 100%; clear: both;}
+        .gallery-card { background: white; padding: 18px; border-radius: 12px; box-shadow: 0 4px 12px rgba(15,23,42,0.03); display: flex; flex-direction: column; align-items: center; border: 1px solid #e4e4e7; transition: border-color 0.2s, box-shadow 0.2s;}
+        .gallery-card:hover { border-color: #94a3b8; box-shadow: 0 12px 24px -8px rgba(15,23,42,0.08); }
+        
+        .gallery-card img { 
+            max-width: 100%; 
+            height: 140px; 
+            object-fit: contain; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 6px; 
+            margin-bottom: 12px; 
+            background: #fff;
+        }
+        .gallery-card h4 { margin: 0 0 5px 0; color: #0f172a; font-size: 15px; font-weight: 600;}
+        
+        #blueprintCanvas { border: 1px solid #e2e8f0; box-shadow: none; max-width: 100%; cursor: default; background: #fafafa; border-radius: 6px;}
+        
+        .ledger-table { width: 100%; border-collapse: collapse; margin-top: 20px; text-align: left; font-size: 13px;}
+        .ledger-table th { background: #0f172a; color: white; padding: 10px; font-weight: 600;}
+        .ledger-table td { padding: 10px; border-bottom: 1px solid #e2e8f0;}
+        .swatch-circle { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-right: 6px; border: 1px solid rgba(0,0,0,0.15); box-sizing: border-box;}
+
+        #customAlertModal .modal-content, #customConfirmModal .modal-content { display: block; padding: 30px; }
+        #inventoryTitleText { color: #0f172a; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 6px; font-weight: 700; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #recipeModal, #recipeModal * { visibility: visible; }
+            #recipeModal { position: absolute; left: 0; top: 0; background: white; width: 100%; height: 100%; display: block; overflow: visible;}
+            .close-modal, .print-btn-box { display: none !important; }
+            #blueprintCanvas { width: 100%; height: auto; page-break-inside: avoid;}
+        }
+    </style>
+</head>
+<body>
+
+    <div id="splashScreen">
+        <h2>Weaving patternizer.</h2>
+    </div>
+
+    <div class="container">
+        <div class="controls">
+            
+            <h1>Weaving patternizer.</h1>
+            
+            <div class="history-controls">
+                <button id="btnUndo" onclick="App.undo()">&larr;</button>
+                <button id="btnReset" onclick="App.hardReset()">Reset</button>
+                <button id="btnRedo" onclick="App.redo()">&rarr;</button>
+            </div>
+
+            <div class="save-controls">
+                <button class="btn-energetic-green" onclick="App.saveToGallery()">Save to Gallery</button>
+                <button id="btnGalleryOpenView" class="secondary" onclick="App.openGallery()">Gallery</button>
+            </div>
+
+            <div class="accordion-panel active" id="panelGrid">
+                <div class="accordion-header" onclick="App.togglePanel('panelGrid')">Size, Structure & Thickness</div>
+                <div class="accordion-content">
+                    <div style="display: flex; gap: 12px; margin-bottom: 15px;">
+                        <div style="flex: 1;">
+                            <label>Vertical (Warp ↑):</label>
+                            <input type="number" id="inputVert" value="40" min="2" onchange="App.handleDimensionChange()">
+                        </div>
+                        <div style="flex: 1;">
+                            <label>Horizontal (Weft ↔):</label>
+                            <input type="number" id="inputHoriz" value="40" min="2" onchange="App.handleDimensionChange()">
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label>Weave Structure:</label>
+                        <select id="inputWeave" onchange="App.handleStructureChange()">
+                            <option value="plain">Plain Weave (1/1)</option>
+                            <option value="basket">Basket Weave (2/2)</option>
+                            <option value="twill22" selected>Twill (2/2)</option>
+                            <option value="twill31">Twill (3/1)</option>
+                            <option value="herringbone">Herringbone</option>
+                            <option value="chevron">Chevron</option>
+                            <option value="satin">Satin (4/1)</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Strand Width (cm):</label>
+                        <input type="number" id="inputThick" value="2.5" step="0.1" onchange="App.handleThicknessChange()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-panel active" id="panelInventory">
+                <div class="accordion-header" onclick="App.togglePanel('panelInventory')">Colors</div>
+                <div class="accordion-content">
+                    <p style="font-size: 12px; color: #64748b; margin-top: 0; margin-bottom: 15px; line-height: 1.5;">Set an absolute pool for your color accents. Shifting either the Warp or Weft slider balances the layout instantly.</p>
+                    <div id="paletteContainer"></div>
+                    <button type="button" class="btn-energetic-green" onclick="App.addColor()" style="margin-top: 10px; width: auto; padding: 8px 16px; font-size: 13px;">+ Add Color</button>
+                </div>
+            </div>
+
+            <div class="generation-dashboard">
+                
+                <div class="generation-col">
+                    <button onclick="App.applyPreset(true)" class="btn-energetic-green" style="margin-bottom: 20px;">Generate</button>
+                    
+                    <div class="control-group" style="width: 100%;">
+                        <label>Color Distribution Rule:</label>
+                        <select id="inputPreset" onchange="App.applyPreset(false)">
+                            <option value="random" selected>True Mesh Random Scatter</option>
+                            <option value="stripes">Block Stripes</option>
+                            <option value="checkerboard">Interleaved Checkerboard</option>
+                            <option value="tartan">Tartan / Plaid Blocks</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="generation-col" style="border-left: 1px solid #cbd5e1; padding-left: 16px;">
+                    <button class="btn-energetic-green" onclick="App.processImage()" style="margin-bottom: 20px;">Image Translator</button>
+                    
+                    <div class="control-group" style="width: 100%;">
+                        <label>Generate from Image File:</label>
+                        <div class="file-wrapper">
+                            <button type="button">Choose File</button>
+                            <span class="file-name-display" id="fileNameDisplay">No file selected</span>
+                            <input type="file" id="imageInput" accept="image/*" onchange="App.handleFileLabelChange(this)">
+                        </div>
+                        <select id="imageColorMode">
+                            <option value="palette">Weave Using Slider Inventory</option>
+                            <option value="bw">Force High Contrast (B&W)</option>
+                        </select>
+                    </div>
+                </div>
+
+            </div>
+
+            <button class="btn-studio-green" onclick="App.exportBlueprint()">Export Visual Blueprint</button>
+            
+        </div>
+
+        <div class="visualizer">
+            <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #f1f1f0; padding-bottom: 12px;">
+                <h3 style="margin:0; font-size: 16px; font-weight: 700; letter-spacing: -0.2px; color: #0f172a;">Live Blueprint View</h3>
+                
+                <div>
+                    <button id="btnDraftModeToggle" class="draft-toggle-btn" onclick="App.handleDraftViewToggle()">Drafting Mode</button>
+                </div>
+
+                <div style="text-align: right; font-family: monospace;">
+                    <span style="display:block; font-size: 11px; font-weight: 600; color: #ef4444;">Warp Base: <span id="trackerWarp" style="color: #ef4444;"></span></span>
+                    <span style="display:block; font-size: 11px; font-weight: 600; color: #0f172a;">Weft Base: <span id="trackerWeft" style="color: #0f172a;"></span></span>
+                </div>
+            </div>
+            
+            <div id="imageAlert" class="alert-box">⚠️ HIGH CONTRAST MODE ACTIVE</div>
+
+            <div class="canvas-container">
+                <div id="rulerTop" class="ruler-top">↔ 100 cm</div>
+                <div class="canvas-body">
+                    <div id="rulerSide" class="ruler-side">↕ 100 cm</div>
+                    <canvas id="weaveCanvas"></canvas>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px; font-size: 13px; text-align: left; width: 100%; box-sizing: border-box;">
+                <p style="margin: 0 0 8px 0; color: #15803d; font-weight: 700;">Click squares directly to flip an over/under overlap stitch manually!</p>
+                <strong id="inventoryTitleText">Current Configuration Layout:</strong>
+                <ul id="inventoryList" style="margin: 0; padding-left: 16px; line-height: 1.6; color: #475569;"></ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="customAlertModal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 400px;">
+            <p id="customAlertText" style="font-size: 15px; font-weight: 600; margin-top: 0; margin-bottom: 24px; color: #0f172a;"></p>
+            <button onclick="document.getElementById('customAlertModal').style.display='none'" class="btn-energetic-green" style="width: 100%;">OK</button>
+        </div>
+    </div>
+
+    <div id="customConfirmModal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 420px;">
+            <p id="customConfirmText" style="font-size: 15px; font-weight: 600; margin-top: 0; margin-bottom: 24px; color: #0f172a;"></p>
+            <div style="display: flex; gap: 12px; width: 100%;">
+                <button id="confirmCancelBtn" style="background-color: #ef4444; color: #ffffff; flex: 1; border: none; font-weight: 700;">Cancel</button>
+                <button id="confirmOkBtn" style="background-color: #0f172a; color: #ffffff; flex: 1; border: none; font-weight: 700;">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="recipeModal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-modal" onclick="document.getElementById('recipeModal').style.display='none'">Close</button>
+            <div id="blueprintStats" style="text-align: left; font-size: 13px; color: #0f172a; margin-top: 15px; margin-bottom: 15px; font-weight:600;"></div>
+            
+            <div style="overflow: auto; width:100%; max-height: 50vh; display: flex; justify-content: center; background: #fafafa; border: 1px solid #e2e8f0; border-radius: 6px;">
+                <canvas id="blueprintCanvas"></canvas>
+            </div>
+
+            <div id="ledgerModuleBox" style="text-align:left; margin-top:25px; margin-bottom: 10px;">
+                <h4 style="margin:0 0 10px 0; font-size:14px; text-transform:uppercase; letter-spacing:0.5px; color:#0f172a;">Commercial Material Logistics Ledger</h4>
+                <div id="ledgerTableTarget"></div>
+            </div>
+
+            <div class="print-btn-box" style="display: flex; justify-content: flex-end; margin-top: 20px; width: 100%;">
+                <button onclick="window.print()" style="width: auto; padding: 10px 24px; background-color: #0f172a; color: #ffffff; border-radius: 8px;">Print / Save PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="galleryModal" class="modal-overlay">
+        <div class="gallery-content">
+            <div class="gallery-header-row">
+                <button class="close-modal" onclick="document.getElementById('galleryModal').style.display='none'">Close Gallery</button>
+            </div>
+            <div class="gallery-grid" id="galleryGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        const App = {
+            state: {
+                vertStrands: 40,
+                horizStrands: 40,
+                thickness: 2.5,
+                weaveType: 'twill22',
+                preset: 'random', 
+                imageMode: false, 
+                draftingModeActive: false, 
+                colors: [
+                    { id: 0, hex: '#808080', warp: 0, weft: 0, isBase: true }, 
+                    { id: 1, hex: '#ffffff', warp: 10, weft: 10, isBase: false },
+                    { id: 2, hex: '#f1c40f', warp: 5, weft: 5, isBase: false },
+                    { id: 3, hex: '#27ae60', warp: 5, weft: 5, isBase: false } 
+                ],
+                colorIdCounter: 4,
+                verticalColors: [],
+                horizontalColors: [],
+                matrix: [] 
+            },
+
+            history: [],
+            historyIndex: -1,
+            isRestoring: false,
+
+            init() {
+                window.setTimeout(() => {
+                    const splash = document.getElementById('splashScreen');
+                    if (splash) splash.classList.add('fade-out');
+                }, 1000);
+
+                this.setupCanvasClick();
+                this.buildPaletteDOM(); 
+                this.syncMath(); 
+                this.buildMatrix();
+                this.distributeColors(true);
+                this.pushHistory();
+            },
+
+            togglePanel(id) {
+                const target = document.getElementById(id);
+                if(!target) return;
+                const isActive = target.classList.contains('active');
+                document.querySelectorAll('.accordion-panel').forEach(p => p.classList.remove('active'));
+                if (!isActive) target.classList.add('active');
+            },
+
+            handleFileLabelChange(input) {
+                const textLabel = document.getElementById('fileNameDisplay');
+                if (input.files && input.files[0]) {
+                    textLabel.innerText = input.files[0].name;
+                } else {
+                    textLabel.innerText = "No file selected";
+                }
+            },
+
+            handleDraftViewToggle() {
+                this.state.draftingModeActive = !this.state.draftingModeActive;
+                
+                const btn = document.getElementById('btnDraftModeToggle');
+                if (this.state.draftingModeActive) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+                
+                this.renderCanvas();
+            },
+
+            syncMath() {
+                let baseIndex = this.state.colors.findIndex(c => c.isBase);
+                if (baseIndex === -1) { this.state.colors[0].isBase = true; baseIndex = 0; }
+
+                let usedWarp = 0, usedWeft = 0;
+                this.state.colors.forEach((c, i) => { 
+                    if (i !== baseIndex) { 
+                        usedWarp += parseInt(c.warp) || 0; 
+                        usedWeft += parseInt(c.weft) || 0; 
+                    } 
+                });
+                
+                this.state.colors[baseIndex].warp = Math.max(0, this.state.vertStrands - usedWarp);
+                this.state.colors[baseIndex].weft = Math.max(0, this.state.horizStrands - usedWeft);
+                this.updateUIValues(); 
+            },
+
+            distributeColors(shuffle = false) {
+                this.syncMath();
+                let warpPool = [], weftPool = [];
+                let baseColorHex = '';
+                
+                this.state.colors.forEach(c => { 
+                    if(c.isBase) { baseColorHex = c.hex; }
+                    else {
+                        for(let i=0; i<c.warp; i++) warpPool.push(c.hex); 
+                        for(let i=0; i<c.weft; i++) weftPool.push(c.hex);
+                    }
+                });
+
+                while(warpPool.length < this.state.vertStrands) warpPool.push(baseColorHex);
+                while(weftPool.length < this.state.horizStrands) weftPool.push(baseColorHex);
+
+                this.state.verticalColors = [];
+                this.state.horizontalColors = [];
+
+                if (this.state.preset === 'random') {
+                    warpPool.sort(() => Math.random() - 0.5);
+                    weftPool.sort(() => Math.random() - 0.5);
+                    this.state.verticalColors = warpPool.slice(0, this.state.vertStrands);
+                    this.state.horizontalColors = weftPool.slice(0, this.state.horizStrands);
+                } 
+                else if (this.state.preset === 'stripes') {
+                    if (shuffle) {
+                        let blocksWarp = [...new Set(warpPool)].sort(() => Math.random() - 0.5);
+                        let blocksWeft = [...new Set(weftPool)].sort(() => Math.random() - 0.5);
+                        
+                        let shuffledWarp = [];
+                        blocksWarp.forEach(color => { shuffledWarp = shuffledWarp.concat(warpPool.filter(c => c === color)); });
+                        let shuffledWeft = [];
+                        blocksWeft.forEach(color => { shuffledWeft = shuffledWeft.concat(weftPool.filter(c => c === color)); });
+                        warpPool = shuffledWarp;
+                        weftPool = shuffledWeft;
+                    }
+                    this.state.verticalColors = warpPool.slice(0, this.state.vertStrands);
+                    this.state.horizontalColors = weftPool.slice(0, this.state.horizStrands);
+                } 
+                else if (this.state.preset === 'checkerboard') {
+                    let uWarp = [...new Set(warpPool)], uWeft = [...new Set(weftPool)];
+                    if(uWarp.length === 0) uWarp = [baseColorHex]; if(uWeft.length === 0) uWeft = [baseColorHex];
+                    if(shuffle) { uWarp.sort(() => Math.random()-0.5); uWeft.sort(() => Math.random()-0.5); }
+                    for(let i=0; i<this.state.vertStrands; i++) this.state.verticalColors.push(uWarp[i % uWarp.length]);
+                    for(let i=0; i<this.state.horizStrands; i++) this.state.horizontalColors.push(uWeft[i % uWeft.length]);
+                } 
+                else if (this.state.preset === 'tartan') {
+                    let uWarp = [...new Set(warpPool)], uWeft = [...new Set(weftPool)];
+                    if(uWarp.length === 0) uWarp = [baseColorHex]; if(uWeft.length === 0) uWeft = [baseColorHex];
+                    if(shuffle) { uWarp.sort(() => Math.random()-0.5); uWeft.sort(() => Math.random()-0.5); }
+                    for(let i=0; i<this.state.vertStrands; i++) this.state.verticalColors.push(uWarp[Math.floor(i/4) % uWarp.length]);
+                    for(let i=0; i<this.state.horizStrands; i++) this.state.horizontalColors.push(uWeft[Math.floor(i/4) % uWeft.length]);
+                }
+
+                this.renderCanvas();
+                this.updateUILists();
+            },
+
+            buildMatrix() {
+                this.state.imageMode = false;
+                this.state.matrix = [];
+                const type = this.state.weaveType;
+                
+                for (let r = 0; r < this.state.horizStrands; r++) {
+                    let row = [];
+                    for (let c = 0; c < this.state.vertStrands; c++) {
+                        let top = false;
+                        switch(type) {
+                            case 'plain': top = (r + c) % 2 === 0; break;
+                            case 'basket': top = (Math.floor(r/2) + Math.floor(c/2)) % 2 === 0; break;
+                            case 'twill22': top = (r + c) % 4 < 2; break;
+                            case 'twill31': top = (r + c) % 4 < 3; break;
+                            case 'herringbone': top = (r + (c%8 < 4 ? c : 7-c)) % 4 < 2; break;
+                            case 'chevron': top = ((r%8 < 4 ? r : 7-r) + c) % 4 < 2; break;
+                            case 'satin': top = (c + r*2) % 5 === 0; break;
+                        }
+                        row.push(top);
+                    }
+                    this.state.matrix.push(row);
+                }
+            },
+
+            handleDimensionChange() {
+                this.state.vertStrands = Math.max(2, parseInt(document.getElementById('inputVert').value) || 40);
+                this.state.horizStrands = Math.max(2, parseInt(document.getElementById('inputHoriz').value) || 40);
+                
+                this.state.colors.forEach(c => {
+                    if(!c.isBase) {
+                        c.warp = Math.min(c.warp, this.state.vertStrands);
+                        c.weft = Math.min(c.weft, this.state.horizStrands);
+                    }
+                });
+
+                this.buildPaletteDOM(); 
+                this.syncMath(); 
+                this.buildMatrix(); 
+                this.distributeColors(false); 
+                this.pushHistory();
+            },
+
+            handleStructureChange() {
+                this.state.weaveType = document.getElementById('inputWeave').value;
+                this.buildMatrix(); this.renderCanvas(); this.updateUILists(); this.pushHistory();
+            },
+
+            handleThicknessChange() {
+                this.state.thickness = parseFloat(document.getElementById('inputThick').value) || 2.5;
+                this.renderCanvas(); 
+            },
+
+            applyPreset(shuffle = false) {
+                this.state.preset = document.getElementById('inputPreset').value;
+                if(!this.state.imageMode || shuffle) this.distributeColors(shuffle);
+                else { this.buildMatrix(); this.distributeColors(false); }
+                this.pushHistory();
+            },
+
+            setBaseColor(id) {
+                this.state.colors.forEach(c => c.isBase = (c.id === id));
+                this.state.colors.forEach(c => { if(!c.isBase) { c.warp = 0; c.weft = 0; } });
+                this.buildPaletteDOM(); 
+                this.syncMath(); 
+                this.distributeColors(false); 
+                this.pushHistory();
+            },
+            
+            updateHex(id, val) {
+                if(val.charAt(0) !== '#') val = '#' + val;
+                let c = this.state.colors.find(c => c.id === id);
+                if(c) { 
+                    let oldHex = c.hex;
+                    c.hex = val; 
+                    document.getElementById(`hex_text_${id}`).value = val;
+                    document.getElementById(`hex_picker_${id}`).value = val;
+                    
+                    this.state.verticalColors = this.state.verticalColors.map(color => color === oldHex ? val : color);
+                    this.state.horizontalColors = this.state.horizontalColors.map(color => color === oldHex ? val : color);
+                    
+                    this.syncMath(); 
+                    this.renderCanvas(); 
+                    this.updateUILists();
+                    this.pushHistory(); 
+                }
+            },
+
+            getLimits(id) {
+                let usedWarp = 0, usedWeft = 0;
+                this.state.colors.forEach(c => {
+                    if (!c.isBase && c.id !== id) { usedWarp += c.warp; usedWeft += c.weft; }
+                });
+                return {
+                    maxWarpAllowed: Math.max(0, this.state.vertStrands - usedWarp),
+                    maxWeftAllowed: Math.max(0, this.state.horizStrands - usedWeft)
+                };
+            },
+
+            handleTotalSlider(id, val) {
+                let c = this.state.colors.find(c => c.id === id);
+                if (c) {
+                    let total = parseInt(val) || 0;
+                    let limits = this.getLimits(id);
+
+                    let requestedWarp = Math.ceil(total / 2);
+                    let requestedWeft = Math.floor(total / 2);
+
+                    if (requestedWarp > limits.maxWarpAllowed) {
+                        requestedWarp = limits.maxWarpAllowed;
+                        requestedWeft = total - requestedWarp;
+                    }
+                    if (requestedWeft > limits.maxWeftAllowed) {
+                        requestedWeft = limits.maxWeftAllowed;
+                        requestedWarp = total - requestedWeft;
+                    }
+
+                    c.warp = requestedWarp;
+                    c.weft = requestedWeft;
+                    
+                    this.syncMath();
+                    this.distributeColors(false);
+                }
+            },
+
+            handleWarpSplitSlider(id, val) {
+                let c = this.state.colors.find(c => c.id === id);
+                if (c) {
+                    let totalPool = c.warp + c.weft;
+                    c.warp = parseInt(val) || 0;
+                    c.weft = totalPool - c.warp; 
+                    this.syncMath();
+                    this.distributeColors(false);
+                }
+            },
+
+            handleWeftSplitSlider(id, val) {
+                let c = this.state.colors.find(c => c.id === id);
+                if (c) {
+                    let totalPool = c.warp + c.weft;
+                    c.weft = parseInt(val) || 0;
+                    c.warp = totalPool - c.weft; 
+                    this.syncMath();
+                    this.distributeColors(false);
+                }
+            },
+
+            commitSliderChange() {
+                this.pushHistory();
+            },
+            
+            triggerCustomAlert(msg) {
+                document.getElementById('customAlertText').innerText = msg;
+                document.getElementById('customAlertModal').style.display = 'flex';
+            },
+
+            triggerCustomConfirm(msg, onConfirm) {
+                document.getElementById('customConfirmText').innerText = msg;
+                const modal = document.getElementById('customConfirmModal');
+                
+                const cancelBtn = document.getElementById('confirmCancelBtn');
+                const okBtn = document.getElementById('confirmOkBtn');
+                
+                const clearListeners = () => {
+                    cancelBtn.replaceWith(cancelBtn.cloneNode(true));
+                    okBtn.replaceWith(okBtn.cloneNode(true));
+                };
+
+                modal.style.display = 'flex';
+                document.getElementById('confirmCancelBtn').addEventListener('click', () => { modal.style.display = 'none'; clearListeners(); });
+                document.getElementById('confirmOkBtn').addEventListener('click', () => { modal.style.display = 'none'; clearListeners(); onConfirm(); });
+            },
+            
+            addColor() {
+                let available = this.getLimits(-1);
+                let spawnWarp = Math.min(4, available.maxWarpAllowed);
+                let spawnWeft = Math.min(4, available.maxWeftAllowed);
+                this.state.colors.push({ id: this.state.colorIdCounter++, hex: '#3498db', warp: spawnWarp, weft: spawnWeft, isBase: false });
+                this.buildPaletteDOM();
+                this.syncMath(); this.distributeColors(false); this.pushHistory();
+            },
+            
+            removeColor(id) {
+                if (this.state.colors.length <= 2) { this.triggerCustomAlert("Need at least 2 colors!"); return; }
+                let cIndex = this.state.colors.findIndex(c => c.id === id);
+                if (this.state.colors[cIndex].isBase) this.state.colors[cIndex === 0 ? 1 : 0].isBase = true;
+                this.state.colors.splice(cIndex, 1);
+                this.buildPaletteDOM();
+                this.syncMath(); this.distributeColors(false); this.pushHistory();
+            },
+
+            // 1. REVERSE ENGINEERED BIDIRECTIONAL IMAGE TRANSLATOR
+            processImage() {
+                const file = document.getElementById('imageInput').files[0];
+                const mode = document.getElementById('imageColorMode').value;
+                if(!file) { this.triggerCustomAlert("Please select an image file first."); return; }
+                
+                this.state.imageMode = mode;
+                
+                const img = new Image();
+                img.onload = () => {
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = this.state.vertStrands; 
+                    tempCanvas.height = this.state.horizStrands;
+                    const tCtx = tempCanvas.getContext('2d');
+                    
+                    // ANTI-ALIASING FIX: FORCES CRISP PIXEL CAPTURE WITHOUT BLUR
+                    tCtx.imageSmoothingEnabled = false; 
+                    
+                    tCtx.drawImage(img, 0, 0, this.state.vertStrands, this.state.horizStrands);
+                    const imgData = tCtx.getImageData(0, 0, this.state.vertStrands, this.state.horizStrands).data;
+                    
+                    const hexToRgb = (hex) => {
+                        let c = hex.replace(/^#/, '');
+                        if(c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+                        let val = parseInt(c, 16);
+                        return { r: (val >> 16) & 255, g: (val >> 8) & 255, b: val & 255 };
+                    };
+                    
+                    const colorDist = (rgb1, rgb2) => {
+                        return Math.sqrt((rgb1.r-rgb2.r)**2 + (rgb1.g-rgb2.g)**2 + (rgb1.b-rgb2.b)**2);
+                    };
+
+                    let activeInventoryColors = this.state.colors.map(c => ({ hex: c.hex, rgb: hexToRgb(c.hex), isBase: c.isBase }));
+                    let baseHex = this.state.colors.find(c => c.isBase)?.hex || activeInventoryColors[0].hex;
+
+                    this.state.verticalColors = [];
+                    this.state.horizontalColors = [];
+                    this.state.matrix = [];
+
+                    let pixelTargetColors = [];
+                    for (let r = 0; r < this.state.horizStrands; r++) {
+                        let rowTargets = [];
+                        for (let c = 0; c < this.state.vertStrands; c++) {
+                            const idx = (r * this.state.vertStrands + c) * 4;
+                            if(imgData[idx+3] < 128) {
+                                rowTargets.push(baseHex);
+                                continue;
+                            }
+                            let pixelRgb = { r: imgData[idx], g: imgData[idx+1], b: imgData[idx+2] };
+                            
+                            let bestHex = activeInventoryColors[0].hex;
+                            let minDist = Infinity;
+                            activeInventoryColors.forEach(inv => {
+                                let d = colorDist(pixelRgb, inv.rgb);
+                                if (d < minDist) { minDist = d; bestHex = inv.hex; }
+                            });
+                            rowTargets.push(bestHex);
+                        }
+                        pixelTargetColors.push(rowTargets);
+                    }
+
+                    // ACCENT-SENSITIVE LOCATOR FIX: Prevents large backgrounds from erasing details
+                    const ACCENT_MULTIPLIER = 15; 
+                    
+                    for (let c = 0; c < this.state.vertStrands; c++) {
+                        let counts = {};
+                        for(let r=0; r<this.state.horizStrands; r++) {
+                            let col = pixelTargetColors[r][c]; 
+                            counts[col] = (counts[col] || 0) + 1;
+                        }
+                        let sorted = Object.keys(counts).sort((a,b) => {
+                            let weightA = a === baseHex ? counts[a] : counts[a] * ACCENT_MULTIPLIER;
+                            let weightB = b === baseHex ? counts[b] : counts[b] * ACCENT_MULTIPLIER;
+                            return weightB - weightA;
+                        });
+                        this.state.verticalColors.push(sorted[0] || baseHex);
+                    }
+
+                    for (let r = 0; r < this.state.horizStrands; r++) {
+                        let counts = {};
+                        for(let c=0; c<this.state.vertStrands; c++) {
+                            let col = pixelTargetColors[r][c]; 
+                            counts[col] = (counts[col] || 0) + 1;
+                        }
+                        let sorted = Object.keys(counts).sort((a,b) => {
+                            let weightA = a === baseHex ? counts[a] : counts[a] * ACCENT_MULTIPLIER;
+                            let weightB = b === baseHex ? counts[b] : counts[b] * ACCENT_MULTIPLIER;
+                            return weightB - weightA;
+                        });
+                        this.state.horizontalColors.push(sorted[0] || baseHex);
+                    }
+
+                    for (let r = 0; r < this.state.horizStrands; r++) {
+                        let row = [];
+                        for (let c = 0; c < this.state.vertStrands; c++) {
+                            let targetHex = pixelTargetColors[r][c];
+                            let warpHex = this.state.verticalColors[c];
+                            let weftHex = this.state.horizontalColors[r];
+
+                            let warpMatches = (warpHex === targetHex);
+                            let weftMatches = (weftHex === targetHex);
+                            let warpOnTop = (r + c) % 2 === 0;
+
+                            if (warpMatches && !weftMatches) {
+                                warpOnTop = true;
+                            } else if (!warpMatches && weftMatches) {
+                                warpOnTop = false;
+                            } else {
+                                const type = this.state.weaveType;
+                                switch(type) {
+                                    case 'plain': warpOnTop = (r + c) % 2 === 0; break;
+                                    case 'basket': warpOnTop = (Math.floor(r/2) + Math.floor(c/2)) % 2 === 0; break;
+                                    case 'twill22': warpOnTop = (r + c) % 4 < 2; break;
+                                    case 'twill31': warpOnTop = (r + c) % 4 < 3; break;
+                                    case 'herringbone': warpOnTop = (r + (c%8 < 4 ? c : 7-c)) % 4 < 2; break;
+                                    case 'chevron': warpOnTop = ((r%8 < 4 ? r : 7-r) + c) % 4 < 2; break;
+                                    case 'satin': warpOnTop = (c + r*2) % 5 === 0; break;
+                                }
+                            }
+                            row.push(warpOnTop);
+                        }
+                        this.state.matrix.push(row);
+                    }
+
+                    const MAX_FLOAT = 3;
+                    
+                    for (let r = 0; r < this.state.horizStrands; r++) {
+                        let consecutiveCount = 1;
+                        for (let c = 1; c < this.state.vertStrands; c++) {
+                            if (this.state.matrix[r][c] === this.state.matrix[r][c-1]) {
+                                consecutiveCount++;
+                                if (consecutiveCount > MAX_FLOAT) {
+                                    this.state.matrix[r][c] = !this.state.matrix[r][c]; 
+                                    consecutiveCount = 1;
+                                }
+                            } else { consecutiveCount = 1; }
+                        }
+                    }
+
+                    for (let c = 0; c < this.state.vertStrands; c++) {
+                        let consecutiveCount = 1;
+                        for (let r = 1; r < this.state.horizStrands; r++) {
+                            if (this.state.matrix[r][c] === this.state.matrix[r-1][c]) {
+                                consecutiveCount++;
+                                if (consecutiveCount > MAX_FLOAT) {
+                                    this.state.matrix[r][c] = !this.state.matrix[r][c]; 
+                                    consecutiveCount = 1;
+                                }
+                            } else { consecutiveCount = 1; }
+                        }
+                    }
+
+                    // 2. THE REVERSE SYNC: UPDATES SLIDERS TO MATCH CALCULATED THREAD USAGE
+                    this.state.colors.forEach(c => {
+                        if (!c.isBase) {
+                            c.warp = this.state.verticalColors.filter(color => color === c.hex).length;
+                            c.weft = this.state.horizontalColors.filter(color => color === c.hex).length;
+                        }
+                    });
+
+                    this.syncMath();
+                    this.updateUILists(); 
+                    this.renderCanvas(); 
+                    this.pushHistory();
+                };
+                img.src = URL.createObjectURL(file);
+            },
+
+            buildPaletteDOM() {
+                const container = document.getElementById('paletteContainer');
+                container.innerHTML = '';
+                
+                this.state.colors.forEach(c => {
+                    const row = document.createElement('div');
+                    row.className = 'color-row';
+                    row.id = `color_row_${c.id}`;
+
+                    if (c.isBase) {
+                        row.innerHTML = `
+                            <div class="color-header">
+                                <div class="color-core">
+                                    <label class="base-label">Base<input type="radio" name="baseColor" checked onchange="App.setBaseColor(${c.id})"></label>
+                                    <input type="color" id="hex_picker_${c.id}" value="${c.hex}" oninput="App.updateHex(${c.id}, this.value)">
+                                    <input type="text" id="hex_text_${c.id}" class="hex-input" value="${c.hex}" oninput="App.updateHex(${c.id}, this.value)">
+                                </div>
+                            </div>
+                            <div class="slider-group"><div class="slider-label">Warp ↑</div><div class="axis-auto" id="auto_warp_${c.id}">0 (Auto)</div></div>
+                            <div class="slider-group"><div class="slider-label">Weft ↔</div><div class="axis-auto" id="auto_weft_${c.id}">0 (Auto)</div></div>
+                        `;
+                    } else {
+                        row.innerHTML = `
+                            <div class="color-header">
+                                <div class="color-core">
+                                    <label class="base-label">Base<input type="radio" name="baseColor" onchange="App.setBaseColor(${c.id})"></label>
+                                    <input type="color" id="hex_picker_${c.id}" value="${c.hex}" oninput="App.updateHex(${c.id}, this.value)">
+                                    <input type="text" id="hex_text_${c.id}" class="hex-input" value="${c.hex}" oninput="App.updateHex(${c.id}, this.value)">
+                                </div>
+                                <button class="danger" onclick="App.removeColor(${c.id})">Remove</button>
+                            </div>
+                            
+                            <div class="slider-group">
+                                <div class="slider-label">Total Pool</div>
+                                <input type="range" class="slider-input" id="total_slider_${c.id}" min="0" max="100" value="0" oninput="App.handleTotalSlider(${c.id}, this.value)" onchange="App.commitSliderChange()">
+                                <div class="slider-value" id="total_val_${c.id}">0</div>
+                            </div>
+                            
+                            <div class="slider-group">
+                                <div class="slider-label">Warp Share</div>
+                                <input type="range" class="slider-input" id="warp_slider_${c.id}" min="0" max="100" value="0" oninput="App.handleWarpSplitSlider(${c.id}, this.value)" onchange="App.commitSliderChange()">
+                                <div class="slider-value" id="warp_val_${c.id}">0</div>
+                            </div>
+
+                            <div class="slider-group">
+                                <div class="slider-label">Weft Share</div>
+                                <input type="range" class="slider-input" id="weft_slider_${c.id}" min="0" max="100" value="0" oninput="App.handleWeftSplitSlider(${c.id}, this.value)" onchange="App.commitSliderChange()">
+                                <div class="slider-value" id="weft_val_${c.id}">0</div>
+                            </div>
+                        `;
+                    }
+                    container.appendChild(row);
+                });
+            },
+
+            updateUIValues() {
+                document.getElementById('inputVert').value = this.state.vertStrands;
+                document.getElementById('inputHoriz').value = this.state.horizStrands;
+                document.getElementById('inputWeave').value = this.state.weaveType;
+                document.getElementById('inputPreset').value = this.state.preset;
+                
+                const btn = document.getElementById('btnDraftModeToggle');
+                if(this.state.draftingModeActive) btn.classList.add('active');
+                else btn.classList.remove('active');
+                
+                this.state.colors.forEach(c => {
+                    if (c.isBase) {
+                        const warpAuto = document.getElementById(`auto_warp_${c.id}`);
+                        const weftAuto = document.getElementById(`auto_weft_${c.id}`);
+                        if(warpAuto) warpAuto.innerText = `${c.warp} (Auto Remaining)`;
+                        if(weftAuto) weftAuto.innerText = `${c.weft} (Auto Remaining)`;
+                    } else {
+                        let currentTotalPool = c.warp + c.weft;
+                        let limits = this.getLimits(c.id);
+                        
+                        let maxPoolAllowed = limits.maxWarpAllowed + limits.maxWeftAllowed;
+                        let maxWarpSlider = Math.min(currentTotalPool, limits.maxWarpAllowed);
+                        let minWarpSlider = Math.max(0, currentTotalPool - limits.maxWeftAllowed);
+                        
+                        let maxWeftSlider = Math.min(currentTotalPool, limits.maxWeftAllowed);
+                        let minWeftSlider = Math.max(0, currentTotalPool - limits.maxWarpAllowed);
+
+                        const ts = document.getElementById(`total_slider_${c.id}`);
+                        if(ts) { ts.max = maxPoolAllowed; ts.value = currentTotalPool; }
+                        const tv = document.getElementById(`total_val_${c.id}`);
+                        if(tv) tv.innerText = currentTotalPool;
+
+                        const was = document.getElementById(`warp_slider_${c.id}`);
+                        if(was) { was.min = minWarpSlider; was.max = maxWarpSlider; was.value = c.warp; }
+                        const wav = document.getElementById(`warp_val_${c.id}`);
+                        if(wav) wav.innerText = c.warp;
+
+                        const wes = document.getElementById(`weft_slider_${c.id}`);
+                        if(wes) { wes.min = minWeftSlider; wes.max = maxWeftSlider; wes.value = c.weft; }
+                        const wev = document.getElementById(`weft_val_${c.id}`);
+                        if(wev) wev.innerText = c.weft;
+                    }
+                });
+            },
+
+            updateUILists() {
+                const list = document.getElementById('inventoryList');
+                list.innerHTML = '';
+                let baseIndex = this.state.colors.findIndex(c => c.isBase);
+                
+                document.getElementById('trackerWarp').innerText = this.state.colors[baseIndex].warp;
+                document.getElementById('trackerWeft').innerText = this.state.colors[baseIndex].weft;
+                
+                if(this.state.imageMode === 'bw') { 
+                    document.getElementById('imageAlert').style.display = 'block';
+                    list.innerHTML = `<li><strong>Warp Override:</strong> Pure Black</li><li><strong>Weft Override:</strong> Pure White</li>`;
+                } else {
+                    document.getElementById('imageAlert').style.display = 'none';
+                    this.state.colors.forEach(c => {
+                        let vCount = this.state.verticalColors.filter(color => color === c.hex).length;
+                        let hCount = this.state.horizontalColors.filter(color => color === c.hex).length;
+                        list.innerHTML += `<li><span style="display:inline-block; width:10px; height:10px; background:${c.hex}; border:1px solid rgba(0,0,0,0.15); border-radius:50%; margin-right:6px; vertical-align:middle;"></span> <strong>${vCount + hCount} total used</strong> (${vCount} Warp ↑, ${hCount} Weft ↔)</li>`;
+                    });
+                }
+            },
+
+            renderCanvas() {
+                if (this.state.verticalColors.length === 0 || this.state.matrix.length === 0) return;
+                const canvas = document.getElementById('weaveCanvas');
+                const ctx = canvas.getContext('2d');
+                
+                document.getElementById('rulerTop').innerText = `↔ Width: ${(this.state.vertStrands * this.state.thickness).toFixed(1)} cm`;
+                document.getElementById('rulerSide').innerText = `↕ Height: ${(this.state.horizStrands * this.state.thickness).toFixed(1)} cm`;
+                
+                const standardCellSize = Math.min(600 / this.state.vertStrands, 600 / this.state.horizStrands, 25); 
+                
+                let drawWidth = this.state.vertStrands * standardCellSize;
+                let drawHeight = this.state.horizStrands * standardCellSize;
+                let paddingOffset = this.state.draftingModeActive ? 60 : 0;
+
+                canvas.width = drawWidth + paddingOffset;
+                canvas.height = drawHeight + paddingOffset;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                for (let r = 0; r < this.state.horizStrands; r++) {
+                    for (let c = 0; c < this.state.vertStrands; c++) {
+                        if(this.state.matrix[r] === undefined || this.state.matrix[r][c] === undefined) continue;
+                        const vertTop = this.state.matrix[r][c];
+                        const x = c * standardCellSize;
+                        const y = (r * standardCellSize) + paddingOffset;
+
+                        ctx.fillStyle = vertTop ? this.state.verticalColors[c] : this.state.horizontalColors[r];
+                        ctx.fillRect(x, y, standardCellSize, standardCellSize);
+
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'; 
+                        if (vertTop) {
+                            ctx.fillRect(x, y, standardCellSize * 0.08, standardCellSize);
+                            ctx.fillRect(x + standardCellSize - (standardCellSize * 0.08), y, standardCellSize * 0.08, standardCellSize);
+                        } else {
+                            ctx.fillRect(x, y, standardCellSize, standardCellSize * 0.08);
+                            ctx.fillRect(x, y + standardCellSize - (standardCellSize * 0.08), standardCellSize, standardCellSize * 0.08);
+                        }
+                    }
+                }
+
+                if(this.state.draftingModeActive) {
+                    ctx.fillStyle = '#0f172a';
+                    for(let c=0; c<this.state.vertStrands; c++) {
+                        let shiftTrack = (c % 4) * 10 + 5;
+                        ctx.beginPath(); ctx.arc(c * standardCellSize + (standardCellSize/2), shiftTrack, 3, 0, Math.PI*2); ctx.fill();
+                        ctx.strokeStyle = 'rgba(15,23,42,0.1)'; ctx.strokeRect(c * standardCellSize, 0, standardCellSize, paddingOffset - 10);
+                    }
+                    for(let r=0; r<this.state.horizStrands; r++) {
+                        let shiftTrack = (r % 4) * 10 + drawWidth + 15;
+                        ctx.beginPath(); ctx.arc(shiftTrack, (r * standardCellSize) + paddingOffset + (standardCellSize/2), 3, 0, Math.PI*2); ctx.fill();
+                        ctx.strokeStyle = 'rgba(15,23,42,0.1)'; ctx.strokeRect(drawWidth, (r * standardCellSize) + paddingOffset, paddingOffset, standardCellSize);
+                    }
+                }
+            },
+
+            setupCanvasClick() {
+                document.getElementById('weaveCanvas').addEventListener('click', (e) => {
+                    const canvas = e.target;
+                    const rect = canvas.getBoundingClientRect();
+                    const standardCellSize = Math.min(600 / this.state.vertStrands, 600 / this.state.horizStrands, 25); 
+                    let paddingOffset = this.state.draftingModeActive ? 60 : 0;
+
+                    const col = Math.floor(((e.clientX - rect.left) * (canvas.width / rect.width)) / standardCellSize);
+                    const row = Math.floor((((e.clientY - rect.top) * (canvas.height / rect.height)) - paddingOffset) / standardCellSize);
+                    
+                    if (this.state.matrix[row] && this.state.matrix[row][col] !== undefined) {
+                        this.state.matrix[row][col] = !this.state.matrix[row][col];
+                        this.renderCanvas(); this.pushHistory(); 
+                    }
+                });
+            },
+
+            pushHistory() {
+                if (this.isRestoring) return;
+                if (this.historyIndex < this.history.length - 1) this.history = this.history.slice(0, this.historyIndex + 1);
+                this.history.push(JSON.parse(JSON.stringify(this.state)));
+                this.historyIndex++; this.updateHistoryButtons();
+            },
+            updateHistoryButtons() {
+                document.getElementById('btnUndo').disabled = this.historyIndex <= 0;
+                document.getElementById('btnRedo').disabled = this.historyIndex >= this.history.length - 1;
+            },
+            undo() { if (this.historyIndex > 0) { this.historyIndex--; this.restoreState(this.history[this.historyIndex]); } },
+            redo() { if (this.historyIndex < this.history.length - 1) { this.historyIndex++; this.restoreState(this.history[this.historyIndex]); } },
+            hardReset() { 
+                this.state.weaveType = 'twill22'; this.state.preset = 'random'; this.state.imageMode = false; 
+                this.state.colors.forEach(c => { if(!c.isBase) { c.warp = 5; c.weft = 5; } });
+                this.buildPaletteDOM(); this.buildMatrix(); this.distributeColors(true); this.pushHistory(); 
+            },
+            restoreState(savedState) {
+                this.isRestoring = true; this.state = JSON.parse(JSON.stringify(savedState));
+                this.buildPaletteDOM(); 
+                this.updateUILists(); this.renderCanvas(); this.updateHistoryButtons();
+                this.isRestoring = false;
+            },
+
+            exportBlueprint() {
+                const bCanvas = document.getElementById('blueprintCanvas');
+                const ctx = bCanvas.getContext('2d');
+                document.getElementById('blueprintStats').innerHTML = `<strong>Thickness:</strong> ${this.state.thickness} cm &nbsp;|&nbsp; <strong>Size Metrics:</strong> ${(this.state.vertStrands * this.state.thickness).toFixed(1)} x ${(this.state.horizStrands * this.state.thickness).toFixed(1)} cm`;
+                
+                const cellSize = 15; const margin = 2; const fullCell = cellSize + margin;
+                
+                let drawWidth = this.state.vertStrands * fullCell;
+                let drawHeight = this.state.horizStrands * fullCell;
+                let pad = this.state.draftingModeActive ? 60 : 0;
+
+                bCanvas.width = drawWidth + fullCell + margin + pad;
+                bCanvas.height = drawHeight + fullCell + margin + pad;
+                ctx.fillStyle = '#fafafa'; ctx.fillRect(0, 0, bCanvas.width, bCanvas.height);
+
+                for(let c = 0; c < this.state.vertStrands; c++) {
+                    ctx.fillStyle = this.state.verticalColors[c]; ctx.fillRect(c * fullCell, pad, cellSize, cellSize);
+                    ctx.strokeStyle = '#333'; ctx.strokeRect(c * fullCell, pad, cellSize, cellSize);
+                }
+                for(let r = 0; r < this.state.horizStrands; r++) {
+                    ctx.fillStyle = this.state.horizontalColors[r]; ctx.fillRect(drawWidth + margin, (r * fullCell) + fullCell + pad, cellSize, cellSize);
+                    ctx.strokeStyle = '#333'; ctx.strokeRect(drawWidth + margin, (r * fullCell) + fullCell + pad, cellSize, cellSize);
+                }
+                for (let r = 0; r < this.state.horizStrands; r++) {
+                    for (let c = 0; c < this.state.vertStrands; c++) {
+                        ctx.fillStyle = this.state.matrix[r][c] ? this.state.verticalColors[c] : this.state.horizontalColors[r];
+                        ctx.fillRect(c * fullCell, (r * fullCell) + fullCell + pad, cellSize, cellSize);
+                        ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.strokeRect(c * fullCell, (r * fullCell) + fullCell + pad, cellSize, cellSize);
+                    }
+                }
+
+                if(this.state.draftingModeActive) {
+                    ctx.fillStyle = '#0f172a';
+                    for(let c=0; c<this.state.vertStrands; c++) {
+                        let shiftTrack = (c % 4) * 10 + 5;
+                        ctx.beginPath(); ctx.arc(c * fullCell + (fullCell/2), shiftTrack, 3, 0, Math.PI*2); ctx.fill();
+                        ctx.strokeStyle = 'rgba(15,23,42,0.1)'; ctx.strokeRect(c * fullCell, 0, fullCell, pad - 10);
+                    }
+                    for(let r=0; r<this.state.horizStrands; r++) {
+                        let shiftTrack = (r % 4) * 10 + drawWidth + fullCell + 10;
+                        ctx.beginPath(); ctx.arc(shiftTrack, (r * fullCell) + pad + (fullCell/2), 3, 0, Math.PI*2); ctx.fill();
+                        ctx.strokeStyle = 'rgba(15,23,42,0.1)'; ctx.strokeRect(drawWidth + fullCell, (r * fullCell) + pad, pad, fullCell);
+                    }
+                }
+
+                let ledgerHTML = `<table class="ledger-table"><tr><th>Yarn Swatch Thread</th><th>Hex Identification</th><th>Warp Counts Needed</th><th>Weft Counts Needed</th><th>Estimated Linear Material Length Required</th></tr>`;
+                this.state.colors.forEach(c => {
+                    let vCount = this.state.verticalColors.filter(color => color === c.hex).length;
+                    let hCount = this.state.horizontalColors.filter(color => color === c.hex).length;
+                    let estimatedLengthMeters = (((vCount * this.state.horizStrands * this.state.thickness) + (hCount * this.state.vertStrands * this.state.thickness)) / 100).toFixed(2);
+                    
+                    ledgerHTML += `<tr>
+                        <td><span class="swatch-circle" style="background:${c.hex};"></span>Color Accent Channel</td>
+                        <td><code style="text-transform:uppercase;">${c.hex}</code></td>
+                        <td><b>${vCount}</b> lines</td>
+                        <td><b>${hCount}</b> lines</td>
+                        <td><b>${estimatedLengthMeters} meters</b> total allocation length</td>
+                    </tr>`;
+                });
+                ledgerHTML += `</table>`;
+                document.getElementById('ledgerTableTarget').innerHTML = ledgerHTML;
+
+                document.getElementById('recipeModal').style.display = 'flex';
+            },
+
+            saveToGallery() {
+                try {
+                    let gallery = JSON.parse(localStorage.getItem('savedMatGallery')) || [];
+                    const thumbnail = document.getElementById('weaveCanvas').toDataURL('image/jpeg', 0.5);
+                    gallery.push({ id: Date.now(), name: `Formation #${gallery.length + 1}`, stateData: JSON.parse(JSON.stringify(this.state)), thumbnail: thumbnail });
+                    localStorage.setItem('savedMatGallery', JSON.stringify(gallery));
+                    this.triggerCustomAlert("Pattern saved to gallery");
+                } catch (e) { this.triggerCustomAlert("Storage full."); }
+            },
+
+            openGallery() {
+                const grid = document.getElementById('galleryGrid');
+                grid.innerHTML = ''; let gallery = [];
+                try { gallery = JSON.parse(localStorage.getItem('savedMatGallery')) || []; } catch(e){}
+                if(gallery.length === 0) grid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color:#64748b;">No formations saved yet.</p>`;
+                for (let i = gallery.length - 1; i >= 0; i--) {
+                    const p = gallery[i];
+                    grid.innerHTML += `<div class="gallery-card"><img src="${p.thumbnail}" alt="Thumbnail"><h4>${p.name}</h4><button onclick="App.loadFromGallery(${p.id})">Load into Workspace</button><button class="danger" style="margin-top: 10px;" onclick="App.deleteFromGallery(${p.id})">Delete</button></div>`;
+                }
+                document.getElementById('galleryModal').style.display = 'flex';
+            },
+
+            loadFromGallery(id) {
+                let gallery = JSON.parse(localStorage.getItem('savedMatGallery')) || [];
+                const p = gallery.find(x => x.id === id);
+                if(p) { this.restoreState(p.stateData); this.pushHistory(); document.getElementById('galleryModal').style.display = 'none'; }
+            },
+
+            deleteFromGallery(id) {
+                this.triggerCustomConfirm("Are you sure you want to delete this pattern?", () => {
+                    let gallery = JSON.parse(localStorage.getItem('savedMatGallery')) || [];
+                    gallery = gallery.filter(x => x.id !== id); 
+                    localStorage.setItem('savedMatGallery', JSON.stringify(gallery)); 
+                    App.openGallery(); 
+                });
+            }
+        };
+
+        window.onload = () => App.init();
+    </script>
+</body>
+</html>
